@@ -1,0 +1,323 @@
+---
+/**
+ * VoucherPopup.astro - the Christmas tandem gift-voucher offer as a popup.
+ *
+ * Opens once per visit, 2.5 s after the page has loaded, and only when the
+ * poster has loaded, the tab is visible, the visitor is not typing in a form
+ * field and no other dialog or menu is open. When the visitor closes it
+ * (close button, Escape, a click beside it, or the offer itself),
+ * sessionStorage remembers 'xmas-promo' = 'closed' for the rest of the visit;
+ * the browser forgets it when the tab is closed. Nothing is stored before the
+ * visitor acts (audit PRIV-04), and nothing leaves the device. Reloading the
+ * page while the offer is still open shows it again, as it was never closed.
+ *
+ * Built on the native <dialog>: the page behind is inert, focus starts on the
+ * close button, and closing returns focus to where it was. The poster's words
+ * are part of the image, so screen readers get the offer as text instead.
+ * Rendered by Layout.astro when CHRISTMAS.voucherPopup is true.
+ */
+import { Image } from 'astro:assets';
+
+import { CHRISTMAS } from '../../data/christmas.js';
+import { bookingUrls } from '../../data/booking.js';
+import poster from '../../assets/img/christmas/tandem-gift-voucher.webp';
+
+const lang = Astro.currentLocale ?? 'en';
+const price = CHRISTMAS.voucherPrice;
+
+const labels = {
+  en: {
+    title: 'Christmas special offer: tandem gift voucher',
+    text: `Give the gift of flight: a Skydive Luxembourg tandem gift voucher for ${price}.`,
+    cta: 'Buy a gift voucher',
+    close: 'Close',
+  },
+  fr: {
+    title: 'Offre spéciale de Noël : bon cadeau saut en tandem',
+    text: `Offrez le plaisir de voler : un bon cadeau pour un saut en tandem avec Skydive Luxembourg à ${price}.`,
+    cta: 'Acheter un bon cadeau',
+    close: 'Fermer',
+  },
+  de: {
+    title: 'Weihnachtsangebot: Tandem-Gutschein',
+    text: `Verschenke das Gefühl zu fliegen: ein Gutschein für einen Tandemsprung bei Skydive Luxembourg für ${price}.`,
+    cta: 'Gutschein kaufen',
+    close: 'Schließen',
+  },
+
+  lu: {
+    title: 'Chrëschtdagsoffer: Tandem-Bong',
+    text: `Schenk d'Gefill vum Fléien: e Bong fir en Tandemsprong bei Skydive Luxembourg fir ${price}.`,
+    cta: 'Bong kafen',
+    close: 'Zoumaachen',
+  },
+};
+const t = labels[lang] ?? labels.en;
+
+// The same dz-cloud gift-card shop as the "Buy a gift card" button on the
+// tandem page; like that button, it opens in a new tab.
+const giftUrl = bookingUrls(lang).gift;
+---
+
+<dialog
+  class="xmas-promo"
+  aria-labelledby="xmas-promo-title"
+  aria-describedby="xmas-promo-text"
+  data-xmas-promo
+>
+  <div class="xmas-promo__panel">
+    <h2 id="xmas-promo-title" class="xmas-promo__sr">{t.title}</h2>
+    <p id="xmas-promo-text" class="xmas-promo__sr">{t.text}</p>
+
+    <button type="button" class="xmas-promo__close" aria-label={t.close} data-xmas-promo-close>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+           stroke-linecap="round" aria-hidden="true" focusable="false">
+        <path d="M6 6l12 12M18 6L6 18"></path>
+      </svg>
+    </button>
+
+    {/* The poster repeats the button below for pointer users, so it is
+        hidden from screen readers and skipped by the keyboard. */}
+    <a
+      class="xmas-promo__poster"
+      href={giftUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      tabindex="-1"
+      aria-hidden="true"
+      data-xmas-promo-link
+    >
+      <Image
+        src={poster}
+        alt=""
+        widths={[440, 660, 880, 1122]}
+        sizes="(max-width: 472px) calc(100vw - 32px), 440px"
+        loading="lazy"
+        decoding="async"
+        data-xmas-promo-image
+      />
+    </a>
+
+    <div class="xmas-promo__actions">
+      <a
+        class="btn btn--primary xmas-promo__cta"
+        href={giftUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-xmas-promo-link
+      >{t.cta}</a>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const STORAGE_KEY = 'xmas-promo';
+  const DELAY_MS = 2500;
+
+  const dialog = document.querySelector<HTMLDialogElement>('[data-xmas-promo]');
+
+  // Without storage the popup could not stay closed for the rest of the
+  // visit, so it never opens.
+  const closedThisVisit = () => {
+    try {
+      return sessionStorage.getItem(STORAGE_KEY) !== null;
+    } catch {
+      return true;
+    }
+  };
+
+  if (dialog && typeof dialog.showModal === 'function' && !closedThisVisit()) {
+    const poster = dialog.querySelector<HTMLImageElement>('[data-xmas-promo-image]');
+    const closeButton = dialog.querySelector<HTMLButtonElement>('[data-xmas-promo-close]');
+
+    // Never interrupt typing, an open photo viewer, menu or other dialog.
+    const visitorIsBusy = () => {
+      const active = document.activeElement;
+      return Boolean(
+        (active instanceof HTMLElement && active.matches('input, textarea, select, [contenteditable="true"]'))
+        || document.querySelector('dialog[open], #site-nav-menu.is-open')
+        || document.documentElement.classList.contains('gallery-lightbox-open'),
+      );
+    };
+
+    const whenVisible = () => new Promise<void>((resolve) => {
+      if (document.visibilityState === 'visible') {
+        resolve();
+        return;
+      }
+      const onChange = () => {
+        if (document.visibilityState !== 'visible') return;
+        document.removeEventListener('visibilitychange', onChange);
+        resolve();
+      };
+      document.addEventListener('visibilitychange', onChange);
+    });
+
+    const open = async () => {
+      if (!poster) return;
+      // The poster is lazy, so pages where the offer stays closed never
+      // download it; here it is needed now.
+      poster.loading = 'eager';
+      try {
+        await Promise.all([
+          poster.decode(),
+          whenVisible().then(() => new Promise((resolve) => setTimeout(resolve, DELAY_MS))),
+        ]);
+      } catch {
+        return; // The poster failed to load: skip the popup on this page.
+      }
+      // A page restored with the Back button may have waited here while the
+      // offer was shown and closed on another page of the visit.
+      if (dialog.open || closedThisVisit() || visitorIsBusy()) return;
+      dialog.showModal();
+      closeButton?.focus();
+    };
+
+    dialog.addEventListener('close', () => {
+      try {
+        sessionStorage.setItem(STORAGE_KEY, 'closed');
+      } catch {}
+    });
+
+    closeButton?.addEventListener('click', () => dialog.close());
+
+    // A click on the dimmed page around the poster closes it; a drag that
+    // merely ends there does not.
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (event) => {
+      pressedOutside = event.target === dialog;
+    });
+    dialog.addEventListener('click', (event) => {
+      if (pressedOutside && event.target === dialog) dialog.close();
+      pressedOutside = false;
+    });
+
+    // The shop opens in a new tab; close the offer behind it.
+    dialog.querySelectorAll('[data-xmas-promo-link]').forEach((link) => {
+      link.addEventListener('click', () => setTimeout(() => dialog.close()));
+    });
+
+    if (document.readyState === 'complete') open();
+    else window.addEventListener('load', () => open(), { once: true });
+  }
+</script>
+
+<style>
+  .xmas-promo {
+    /* As wide as fits: the 4:5 poster plus the button row must fit the screen
+       height too, so short and landscape screens get a smaller poster. */
+    width: min(440px, calc(100vw - 32px), calc((100vh - 120px) * 0.8));
+    width: min(440px, calc(100vw - 32px), calc((100dvh - 120px) * 0.8));
+    max-width: none;
+    max-height: calc(100dvh - 16px);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #FFFFFF;
+    overflow: auto;
+  }
+
+  .xmas-promo[open] {
+    animation: xmas-promo-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .xmas-promo::backdrop {
+    background: rgba(2, 10, 26, 0.72);
+  }
+
+  .xmas-promo[open]::backdrop {
+    animation: xmas-promo-fade 320ms ease-out;
+  }
+
+  /* No page scrolling behind the open offer, without the page jumping
+     sideways when the scrollbar hides. */
+  :global(html:has(.xmas-promo[open])) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  .xmas-promo__panel {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: #022452; /* the poster's navy */
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+  }
+
+  .xmas-promo__sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .xmas-promo__poster {
+    display: block;
+  }
+
+  .xmas-promo__poster img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .xmas-promo__actions {
+    padding: var(--space-3) var(--space-4) var(--space-4);
+  }
+
+  .xmas-promo__cta {
+    width: 100%;
+    min-height: 44px;
+    padding-inline: var(--space-4);
+    text-align: center;
+  }
+
+  .xmas-promo__close {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: var(--radius-full);
+    background: rgba(2, 20, 52, 0.62);
+    color: #FFFFFF;
+    cursor: pointer;
+    transition: background var(--transition-fast);
+  }
+
+  .xmas-promo__close:hover {
+    background: rgba(2, 20, 52, 0.9);
+  }
+
+  .xmas-promo :focus-visible {
+    outline: 3px solid #FFFFFF;
+    outline-offset: 2px;
+  }
+
+  @keyframes xmas-promo-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.96);
+    }
+  }
+
+  @keyframes xmas-promo-fade {
+    from { opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .xmas-promo[open],
+    .xmas-promo[open]::backdrop {
+      animation: none;
+    }
+  }
+</style>

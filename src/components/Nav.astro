@@ -12,6 +12,8 @@ import { Image } from 'astro:assets';
 
 import LanguageSwitcher from './LanguageSwitcher.astro';
 import ThemeToggle from './ThemeToggle.astro';
+import ChristmasMotionToggle from './christmas/ChristmasMotionToggle.astro';
+import { CHRISTMAS } from '../data/christmas.js';
 import { pageHref } from '../utils/urls.js';
 
 import logoBlack from '../assets/logo/skydive-logo-black.png';
@@ -115,6 +117,7 @@ const isActive = (slug) => {
       <div class="site-nav__utilities">
         <LanguageSwitcher />
         <ThemeToggle />
+        {CHRISTMAS.decorations && <ChristmasMotionToggle />}
       </div>
     </div>
 

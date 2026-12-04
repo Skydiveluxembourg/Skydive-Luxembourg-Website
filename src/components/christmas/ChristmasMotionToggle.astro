@@ -1,0 +1,102 @@
+---
+/**
+ * ChristmasMotionToggle.astro - snowflake button beside the theme toggle that
+ * pauses and resumes every Christmas animation (snowfall, twinkling lights,
+ * swaying trees), as WCAG 2.2.2 asks of motion that lasts longer than 5 s.
+ *
+ * The choice persists in localStorage ('xmas-motion' = 'off'). Layout.astro
+ * applies it before first paint by setting data-xmas-motion="off" on <html>,
+ * and the decorations read that attribute. Hidden for visitors who prefer
+ * reduced motion, because nothing moves for them anyway.
+ */
+import { snowflakePath } from './shapes.js';
+
+const lang = Astro.currentLocale ?? 'en';
+
+// One fixed name; aria-pressed carries the state ("pressed" = animations on).
+const labels = {
+  en: 'Christmas animations',
+  fr: 'Animations de Noël',
+  de: 'Weihnachtsanimationen',
+
+  lu: 'Chrëschtdagsanimatiounen',
+};
+const label = labels[lang] ?? labels.en;
+
+const icon = snowflakePath(9.5, { cx: 12, cy: 12, branches: [0.52] });
+---
+
+<button
+  type="button"
+  class="xmas-toggle"
+  data-xmas-motion-toggle
+  aria-label={label}
+  aria-pressed="true"
+>
+  <svg class="xmas-toggle__icon" width="20" height="20" viewBox="0 0 24 24"
+       fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+       aria-hidden="true" focusable="false">
+    <path class="xmas-toggle__flake" d={icon}></path>
+    <path class="xmas-toggle__slash" d="M3.5 3.5l17 17"></path>
+  </svg>
+</button>
+
+<script>
+  const button = document.querySelector('[data-xmas-motion-toggle]');
+  if (button) {
+    const root = document.documentElement;
+    const isPaused = () => root.getAttribute('data-xmas-motion') === 'off';
+    const sync = () => button.setAttribute('aria-pressed', isPaused() ? 'false' : 'true');
+
+    sync();
+
+    button.addEventListener('click', () => {
+      const pause = !isPaused();
+      if (pause) root.setAttribute('data-xmas-motion', 'off');
+      else root.removeAttribute('data-xmas-motion');
+      try {
+        if (pause) localStorage.setItem('xmas-motion', 'off');
+        else localStorage.removeItem('xmas-motion');
+      } catch {}
+      sync();
+    });
+  }
+</script>
+
+<style>
+  .xmas-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-fg);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+    transition: background var(--transition-fast), color var(--transition-fast);
+  }
+  .xmas-toggle:hover {
+    background: var(--color-bg-alt);
+    color: var(--color-blue);
+  }
+
+  .xmas-toggle__icon { display: block; }
+  .xmas-toggle__slash { display: none; }
+
+  /* Paused: the snowflake is struck through and dimmed. The root attribute is
+     set before first paint, so the icon is right before the script runs. */
+  :global(:root[data-xmas-motion="off"]) .xmas-toggle__slash { display: inline; }
+  :global(:root[data-xmas-motion="off"]) .xmas-toggle__flake { opacity: 0.55; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .xmas-toggle { display: none; }
+  }
+
+  @media print {
+    .xmas-toggle { display: none; }
+  }
+</style>
