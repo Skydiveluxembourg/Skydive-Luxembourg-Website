@@ -9,6 +9,7 @@ import GoogleRating from '../sections/GoogleRating.astro';
 import CTABanner from '../sections/CTABanner.astro';
 
 import { getGoogleReviews } from '../../data/googleReviews.js';
+import { bookingUrls } from '../../data/booking.js';
 
 import bannerImg from '../../assets/img/Tandem-1.webp';
 import step1Img from '../../assets/img/website-selection/tandem/tandem-009.webp';
@@ -18,11 +19,7 @@ import step3Img from '../../assets/img/website-selection/tandem/tandem-002.webp'
 const { lang = 'en' } = Astro.props;
 
 // dz-cloud booking system - localized interface (lu falls back to de).
-const bookingLang = lang === 'lu' ? 'de' : lang;
-const BOOKING_BASE = `https://cpl.dz-cloud.com/${bookingLang}/Booking`;
-const BOOK_URL = `${BOOKING_BASE}/s2_ProductsDates?DoingWhat=1`; // buy + pick a date now
-const GIFT_URL = `${BOOKING_BASE}/s2_ProductsDates?DoingWhat=2`; // gift card, date chosen later
-const REDEEM_URL = `${BOOKING_BASE}/s1_Options?Redeem=1`; // book a date with an existing gift card
+const { book: BOOK_URL, gift: GIFT_URL, redeem: REDEEM_URL } = bookingUrls(lang);
 
 const t = {
   en: {
