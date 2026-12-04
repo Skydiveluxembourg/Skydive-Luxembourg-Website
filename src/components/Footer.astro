@@ -8,6 +8,8 @@ import { pageHref } from '../utils/urls.js';
 
 import { Image } from 'astro:assets';
 
+import ChristmasTrees from './christmas/ChristmasTrees.astro';
+import { CHRISTMAS } from '../data/christmas.js';
 import logoWhite from '../assets/logo/skydive-logo-white.png';
 
 const lang = Astro.currentLocale ?? 'en';
@@ -114,6 +116,8 @@ const t = labels[lang] ?? labels.en;
     </div>
 
   </div>
+
+  {CHRISTMAS.decorations && <ChristmasTrees layout="footer" />}
 
   <div class="site-footer__bottom">
     <p>© {year} {t.asbl}. {t.rights}</p>

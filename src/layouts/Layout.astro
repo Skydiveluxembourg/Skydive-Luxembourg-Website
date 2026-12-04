@@ -16,6 +16,9 @@ import '../styles/tokens.css';
 import '../styles/components.css';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
+import Snowfall from '../components/christmas/Snowfall.astro';
+import VoucherPopup from '../components/christmas/VoucherPopup.astro';
+import { CHRISTMAS } from '../data/christmas.js';
 import { pageHref } from '../utils/urls.js';
 import { buildBreadcrumbSchema, serializeSchema } from '../utils/seo.js';
 
@@ -193,6 +196,18 @@ const allStructuredData = [organizationSchema, webPageSchema, ...(breadcrumb ? [
         });
       })();
     </script>
+
+    {/* Christmas animations: restore a visitor's "paused" choice before
+         first paint, so paused snow never flashes on page load. */}
+    {CHRISTMAS.decorations && (
+      <script is:inline>
+        try {
+          if (localStorage.getItem('xmas-motion') === 'off') {
+            document.documentElement.setAttribute('data-xmas-motion', 'off');
+          }
+        } catch (e) {}
+      </script>
+    )}
   </head>
 
   <body>
@@ -205,6 +220,9 @@ const allStructuredData = [organizationSchema, webPageSchema, ...(breadcrumb ? [
     </main>
 
     <Footer />
+
+    {CHRISTMAS.decorations && <Snowfall />}
+    {CHRISTMAS.voucherPopup && <VoucherPopup />}
 
     <style is:global>
       /* ---------- minimal modern reset ---------- */

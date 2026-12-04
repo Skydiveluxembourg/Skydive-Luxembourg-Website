@@ -1,0 +1,247 @@
+---
+/**
+ * ChristmasTrees.astro - decorated fir trees standing on a snow mound.
+ *
+ * Props: layout - 'hero'   three trees in the bottom-right corner of the
+ *                          homepage hero (the parent must be positioned)
+ *                 'footer' a small snowy treeline above the copyright line
+ *
+ * Lights twinkle slowly in the Luxembourg red, white and blue plus warm gold,
+ * the stars glow and the trees sway a little. Each light dims and brightens
+ * once every 1.8 to 3.6 s, far below the 3-flashes-per-second limit. Purely
+ * decorative: hidden from assistive technology, and every animation stops
+ * when the visitor pauses the Christmas animations or prefers reduced motion.
+ * Each layout may appear once per page (its SVG ids are per layout).
+ */
+import { seededRandom, starPath, tierPaths, tierWidthAt } from './shapes.js';
+
+const { layout = 'hero' } = Astro.props;
+
+const LAYOUTS = {
+  hero: {
+    width: 260,
+    height: 170,
+    bulb: 3.1,
+    lightsPerTier: [6, 4, 3],
+    trees: [
+      { x: 74, y: 158, scale: 0.7, lit: true },
+      { x: 152, y: 154, scale: 1, lit: true },
+      { x: 226, y: 161, scale: 0.46, lit: false },
+    ],
+    snow: 'M0 170C26 166 44 152 84 151C118 150 130 146 156 147C186 148 202 150 224 153C242 156 254 162 260 170Z',
+  },
+  footer: {
+    width: 640,
+    height: 118,
+    bulb: 4.4,
+    lightsPerTier: [4, 3, 2],
+    trees: [
+      { x: 96, y: 112, scale: 0.34, lit: false },
+      { x: 142, y: 108, scale: 0.54, lit: true },
+      { x: 190, y: 110, scale: 0.38, lit: false },
+      { x: 318, y: 104, scale: 0.64, lit: true },
+      { x: 452, y: 108, scale: 0.4, lit: false },
+      { x: 500, y: 106, scale: 0.56, lit: true },
+      { x: 547, y: 111, scale: 0.32, lit: false },
+    ],
+    snow: 'M0 118C46 114 78 102 140 101C206 100 250 96 320 95C396 94 440 100 500 100C562 100 600 110 640 118Z',
+  },
+};
+
+const config = LAYOUTS[layout] ?? LAYOUTS.hero;
+const id = `xmas-trees-${layout}`;
+const random = seededRandom(layout === 'footer' ? 2512 : 1224);
+const between = (min, max) => min + random() * (max - min);
+const fixed = (value, digits = 2) => Number(value.toFixed(digits));
+
+const BULBS = { red: '#FF5A66', gold: '#FFD166', blue: '#5ED3FF', white: '#FFF6DA' };
+const BULB_ORDER = ['red', 'gold', 'blue', 'white'];
+const PALETTES = {
+  lit: { light: '#1F8A4C', shade: '#166B3A' },
+  plain: { light: '#1A6E42', shade: '#125232' },
+};
+
+// One tree in its own coordinates: base of the trunk at (0, 0), star at the top.
+const TIERS = [
+  { apex: -86, base: -18, halfWidth: 46, scallops: 6, depth: 6, band: [0.66, 0.9] },
+  { apex: -112, base: -50, halfWidth: 35, scallops: 4, depth: 5, band: [0.62, 0.9] },
+  { apex: -136, base: -82, halfWidth: 25, scallops: 4, depth: 4.5, band: [0.42, 0.86] },
+];
+const tiers = TIERS.map((tier) => tierPaths({ cx: 0, ...tier }));
+const STAR_Y = -136;
+const star = starPath(0, 0, layout === 'footer' ? 12 : 10);
+
+const trees = config.trees.map((tree, treeIndex) => {
+  // Each tier carries a string of lights; alternating its slope from tier to
+  // tier reads as one garland wound around the tree.
+  const lights = !tree.lit ? [] : TIERS.flatMap((tier, tierIndex) => {
+    const count = config.lightsPerTier[tierIndex];
+    return Array.from({ length: count }, (_, i) => {
+      const s = (i + 0.5) / count;
+      const along = tierIndex % 2 === 0 ? s : 1 - s;
+      const fraction = Math.min(0.95, tier.band[0] + (tier.band[1] - tier.band[0]) * along + 0.05 * Math.sin(Math.PI * s));
+      const duration = between(1.8, 3.6);
+      return {
+        cx: fixed((2 * s - 1) * tierWidthAt(fraction) * tier.halfWidth * 0.78),
+        cy: fixed(tier.apex + fraction * (tier.base - tier.apex)),
+        color: BULB_ORDER[(treeIndex + tierIndex * 3 + i) % BULB_ORDER.length],
+        style: `--twinkle:${fixed(duration, 1)}s;--twinkle-delay:${fixed(-between(0, duration), 1)}s`,
+      };
+    });
+  });
+
+  return {
+    ...tree,
+    lights,
+    style: `--sway-time:${fixed(between(6, 9), 1)}s;--sway-delay:${fixed(-between(0, 9), 1)}s`,
+  };
+});
+---
+
+<svg
+  class:list={['xmas-trees', `xmas-trees--${layout}`]}
+  viewBox={`0 0 ${config.width} ${config.height}`}
+  width={config.width}
+  height={config.height}
+  aria-hidden="true"
+  focusable="false"
+>
+  <defs>
+    {/* A bulb is one circle: a hot white centre, a solid coloured bulb and a soft halo. */}
+    {BULB_ORDER.map((color) => (
+      <radialGradient id={`${id}-light-${color}`}>
+        <stop offset="0" stop-color="#FFFFFF" />
+        <stop offset="0.16" stop-color={BULBS[color]} />
+        <stop offset="0.36" stop-color={BULBS[color]} />
+        <stop offset="0.46" stop-color={BULBS[color]} stop-opacity="0.45" />
+        <stop offset="1" stop-color={BULBS[color]} stop-opacity="0" />
+      </radialGradient>
+    ))}
+    <radialGradient id={`${id}-halo`}>
+      <stop offset="0" stop-color={BULBS.gold} stop-opacity="0.7" />
+      <stop offset="1" stop-color={BULBS.gold} stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id={`${id}-snow`} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" />
+      <stop offset="1" stop-color="#CFE2EF" />
+    </linearGradient>
+    {Object.entries(PALETTES).map(([name, palette]) => (
+      <g id={`${id}-${name}`}>
+        <path d="M-6 0V-26H6V0Z" fill="#6B4429" />
+        {tiers.map((tier) => (
+          <Fragment>
+            <path d={tier.outline} fill={palette.light} />
+            <path d={tier.shade} fill={palette.shade} />
+            <path d={tier.frost} fill="none" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="2.4" stroke-linecap="round" />
+          </Fragment>
+        ))}
+      </g>
+    ))}
+  </defs>
+
+  {trees.map((tree) => (
+    <g transform={`translate(${tree.x} ${tree.y}) scale(${tree.scale})`}>
+      <g class="xmas-tree" style={tree.style}>
+        <use href={`#${id}-${tree.lit ? 'lit' : 'plain'}`} />
+        {tree.lights.map((light) => (
+          <circle
+            class="xmas-tree__light"
+            cx={light.cx}
+            cy={light.cy}
+            r={fixed(config.bulb * 2.6)}
+            fill={`url(#${id}-light-${light.color})`}
+            style={light.style}
+          />
+        ))}
+        {tree.lit && (
+          <g transform={`translate(0 ${STAR_Y})`}>
+            <g class="xmas-tree__star">
+              <circle r="20" fill={`url(#${id}-halo)`} />
+              <path d={star} fill="#FFD166" stroke="#FFE7A3" stroke-width="1.2" stroke-linejoin="round" />
+            </g>
+          </g>
+        )}
+      </g>
+    </g>
+  ))}
+
+  <path d={config.snow} fill={`url(#${id}-snow)`} />
+</svg>
+
+<style is:global>
+  /* Global on purpose: every class carries the xmas- prefix, and skipping
+     Astro's scoping attributes keeps the SVG light in the HTML. */
+  .xmas-trees {
+    display: block;
+    height: auto;
+    max-width: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  /* Homepage hero: bottom-right corner, aligned with the content column. */
+  .xmas-trees--hero {
+    position: absolute;
+    right: max(var(--space-4), calc((100% - var(--content-max)) / 2 + var(--space-4)));
+    bottom: -1px;
+    width: clamp(150px, 19vw, 270px);
+    z-index: 0;
+  }
+
+  /* Footer: a centred treeline that stands on the copyright line. */
+  .xmas-trees--footer {
+    width: min(560px, calc(100% - 2 * var(--space-4)));
+    margin: 0 auto;
+  }
+
+  .xmas-tree {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: xmas-tree-sway var(--sway-time) ease-in-out var(--sway-delay) infinite alternate;
+  }
+
+  .xmas-tree__light {
+    animation: xmas-twinkle var(--twinkle) ease-in-out var(--twinkle-delay) infinite;
+  }
+
+  .xmas-tree__star {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: xmas-star-glow 3.2s ease-in-out infinite;
+  }
+
+  @keyframes xmas-tree-sway {
+    from { transform: rotate(-0.9deg); }
+    to   { transform: rotate(0.9deg); }
+  }
+
+  @keyframes xmas-twinkle {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.3; }
+  }
+
+  @keyframes xmas-star-glow {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.14); }
+  }
+
+  /* Paused by the visitor, or reduced motion: everything stands still with
+     every light on. */
+  :root[data-xmas-motion="off"] .xmas-tree,
+  :root[data-xmas-motion="off"] .xmas-tree__light,
+  :root[data-xmas-motion="off"] .xmas-tree__star {
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .xmas-tree,
+    .xmas-tree__light,
+    .xmas-tree__star {
+      animation: none;
+    }
+  }
+
+  @media print {
+    .xmas-trees { display: none; }
+  }
+</style>

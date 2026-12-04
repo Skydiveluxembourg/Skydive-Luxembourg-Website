@@ -1,0 +1,163 @@
+---
+/**
+ * Snowfall.astro - light snowfall over every page during the Christmas season.
+ *
+ * Pure CSS: each flake falls on its own loop while swaying and turning. The
+ * layout is generated at build time from a fixed seed, so every build ships
+ * the same HTML. The layer never takes clicks or focus, sits below the sticky
+ * navigation and above the page content, and disappears when the visitor
+ * pauses the Christmas animations or asks their system for reduced motion.
+ * Rendered by Layout.astro when CHRISTMAS.decorations is true.
+ */
+import { seededRandom, snowflakePath } from './shapes.js';
+
+const FLAKES = 34;
+const random = seededRandom(20261224);
+const between = (min, max) => min + random() * (max - min);
+const fixed = (value, digits = 2) => Number(value.toFixed(digits));
+
+// Spread the flakes evenly across the width, then shuffle the lanes so crystal
+// flakes and soft dots mix instead of forming a pattern.
+const lanes = Array.from({ length: FLAKES }, (_, i) => ((i + 0.15 + random() * 0.7) / FLAKES) * 100);
+for (let i = lanes.length - 1; i > 0; i -= 1) {
+  const j = Math.floor(random() * (i + 1));
+  [lanes[i], lanes[j]] = [lanes[j], lanes[i]];
+}
+
+const crystal = snowflakePath(10.5, { branches: [0.38, 0.66] });
+
+const flakes = lanes.map((x, i) => {
+  const isCrystal = i % 5 < 2;
+  const fall = isCrystal ? between(15, 25) : between(11, 21);
+  const style = {
+    '--x': `${fixed(x)}%`,
+    '--size': `${fixed(isCrystal ? between(10, 18) : between(3, 6.5), 1)}px`,
+    '--alpha': fixed(isCrystal ? between(0.6, 0.95) : between(0.45, 0.85)),
+    '--fall': `${fixed(fall, 1)}s`,
+    // A negative delay starts each loop part-way, so the page opens mid-snowfall.
+    '--delay': `${fixed(-between(0, fall), 1)}s`,
+    '--drift': `${Math.round(between(-60, 60))}px`,
+    '--sway': `${Math.round(between(8, 26))}px`,
+    '--sway-time': `${fixed(between(3, 6), 1)}s`,
+    '--sway-delay': `${fixed(-between(0, 6), 1)}s`,
+    ...(isCrystal && {
+      '--spin-time': `${fixed(between(9, 20), 1)}s`,
+      '--spin-direction': random() < 0.5 ? 'normal' : 'reverse',
+    }),
+  };
+  return {
+    isCrystal,
+    style: Object.entries(style).map(([name, value]) => `${name}:${value}`).join(';'),
+  };
+});
+---
+
+<div class="xmas-snow" aria-hidden="true">
+  <svg class="xmas-snow__defs" width="0" height="0" focusable="false">
+    <symbol id="xmas-snowflake" viewBox="-12 -12 24 24"><path d={crystal} /></symbol>
+  </svg>
+  {flakes.map((flake) => (
+    <span class:list={['xmas-snow__flake', flake.isCrystal ? 'xmas-snow__flake--crystal' : 'xmas-snow__flake--dot']} style={flake.style}>
+      {flake.isCrystal ? (
+        <svg class="xmas-snow__body" focusable="false"><use href="#xmas-snowflake" /></svg>
+      ) : (
+        <span class="xmas-snow__body"></span>
+      )}
+    </span>
+  ))}
+</div>
+
+<style is:global>
+  /* Global on purpose: every class carries the xmas- prefix, and skipping
+     Astro's scoping attributes keeps the many flakes light in the HTML. */
+  .xmas-snow {
+    /* Soft ice blue stays visible on the white light theme and on photos;
+       the dark theme gets plain white snow. */
+    --xmas-snow-color: #86C3E6;
+    --xmas-snow-strength: 1;
+    position: fixed;
+    inset: 0;
+    z-index: 90; /* above page content, below the sticky navigation (100) */
+    overflow: hidden;
+    pointer-events: none;
+    color: var(--xmas-snow-color);
+    contain: strict;
+  }
+
+  :root[data-theme="dark"] .xmas-snow {
+    --xmas-snow-color: #FFFFFF;
+    --xmas-snow-strength: 0.85;
+  }
+
+  .xmas-snow__defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+
+  .xmas-snow__flake {
+    position: absolute;
+    top: 0;
+    left: var(--x);
+    width: var(--size);
+    height: var(--size);
+    opacity: calc(var(--alpha) * var(--xmas-snow-strength));
+    animation: xmas-fall var(--fall) linear var(--delay) infinite;
+  }
+
+  .xmas-snow__body {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    animation: xmas-sway var(--sway-time) ease-in-out var(--sway-delay) infinite alternate;
+  }
+
+  .xmas-snow__flake--crystal .xmas-snow__body {
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation:
+      xmas-sway var(--sway-time) ease-in-out var(--sway-delay) infinite alternate,
+      xmas-spin var(--spin-time) linear 0s infinite var(--spin-direction);
+  }
+
+  .xmas-snow__flake--dot .xmas-snow__body {
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 5px 1px currentColor;
+  }
+
+  @keyframes xmas-fall {
+    from { transform: translate3d(0, -40px, 0); }
+    to   { transform: translate3d(var(--drift), calc(100vh + 40px), 0); }
+  }
+
+  @keyframes xmas-sway {
+    from { translate: calc(var(--sway) * -1) 0; }
+    to   { translate: var(--sway) 0; }
+  }
+
+  @keyframes xmas-spin {
+    to { rotate: 360deg; }
+  }
+
+  /* Phones: half the flakes, so the snow stays light on a small screen. */
+  @media (max-width: 700px) {
+    .xmas-snow__flake:nth-of-type(2n) { display: none; }
+  }
+
+  :root[data-xmas-motion="off"] .xmas-snow { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .xmas-snow { display: none; }
+  }
+
+  @media print {
+    .xmas-snow { display: none; }
+  }
+</style>

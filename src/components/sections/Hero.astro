@@ -6,6 +6,8 @@ import { pageHref } from '../../utils/urls.js';
  *        primaryCta { label, href }, secondaryCta { label, href }
  */
 import { Image } from 'astro:assets';
+import ChristmasTrees from '../christmas/ChristmasTrees.astro';
+import { CHRISTMAS } from '../../data/christmas.js';
 
 const {
   image,
@@ -18,11 +20,12 @@ const {
 } = Astro.props;
 ---
 
-<section class="hero">
+<section class:list={['hero', { 'hero--christmas': CHRISTMAS.decorations }]}>
   {image && (
     <Image src={image} alt={alt} class="hero__img" widths={[800, 1200, 1800, 2400]} sizes="100vw" loading="eager" fetchpriority="high" />
   )}
   <div class="hero__overlay"></div>
+  {CHRISTMAS.decorations && <ChristmasTrees layout="hero" />}
 
   <div class="hero__inner">
     {eyebrow && <p class="hero__eyebrow">{eyebrow}</p>}
@@ -132,5 +135,9 @@ const {
     }
 
     .hero__ctas { justify-content: center; }
+
+    /* The full-width buttons reach the bottom-right corner here, so keep them
+       clear of the Christmas trees (about 100px tall at this width). */
+    .hero--christmas .hero__inner { padding-bottom: calc(var(--space-16) + 48px); }
   }
 </style>
