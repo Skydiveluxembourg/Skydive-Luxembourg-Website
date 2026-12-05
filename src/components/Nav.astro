@@ -18,6 +18,14 @@ import { pageHref } from '../utils/urls.js';
 
 import logoBlack from '../assets/logo/skydive-logo-black.png';
 import logoWhite from '../assets/logo/skydive-logo-white.png';
+import christmasLogoBlack from '../assets/img/christmas/skydive-logo-black.png';
+import christmasLogoWhite from '../assets/img/christmas/skydive-logo-white.png';
+
+// Black logo for the light theme, white for the dark theme. During the
+// Christmas season both wear a Santa hat (CHRISTMAS.logo).
+const logo = CHRISTMAS.logo
+  ? { black: christmasLogoBlack, white: christmasLogoWhite }
+  : { black: logoBlack, white: logoWhite };
 
 const lang = Astro.currentLocale ?? 'en';
 const path = Astro.url.pathname;
@@ -82,21 +90,23 @@ const isActive = (slug) => {
 <nav class="site-nav" aria-label="Main navigation">
   <div class="site-nav__inner">
 
+    {/* About 148 px wide on screen. The 2x files keep the lettering and the
+        hat sharp on high-density screens; each height follows its own file. */}
     <a href={`/${lang}/`} class="site-nav__logo" aria-label="Skydive Luxembourg home">
       <Image
-        src={logoBlack}
+        src={logo.black}
         alt=""
         class="site-nav__logo-img site-nav__logo-img--black"
         width={180}
-        height={89}
+        densities={[1, 2]}
         loading="eager"
       />
       <Image
-        src={logoWhite}
+        src={logo.white}
         alt=""
         class="site-nav__logo-img site-nav__logo-img--white"
         width={180}
-        height={90}
+        densities={[1, 2]}
         loading="eager"
       />
     </a>
