@@ -234,7 +234,9 @@ const whatsappHref = `https://wa.me/352621701194?text=${encodeURIComponent(whats
   .contact-info__list {
     margin-top: var(--space-6);
     display: grid;
-    grid-template-columns: max-content 1fr;
+    /* auto: the label column is as wide as its longest label, but on a 320px
+       screen that label wraps rather than pushing the page sideways. */
+    grid-template-columns: auto 1fr;
     gap: var(--space-3) var(--space-6);
   }
   .contact-info__list dt {

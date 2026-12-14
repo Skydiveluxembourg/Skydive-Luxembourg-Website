@@ -12,8 +12,11 @@
  *   </Layout>
  */
 
+import '../styles/fonts.css';
 import '../styles/tokens.css';
 import '../styles/components.css';
+import universRoman from '../assets/fonts/univers-lt-std-roman.woff2?url';
+import universBold from '../assets/fonts/univers-lt-std-bold.woff2?url';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import Snowfall from '../components/christmas/Snowfall.astro';
@@ -174,6 +177,11 @@ const allStructuredData = [organizationSchema, webPageSchema, ...(breadcrumb ? [
     ))}
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    {/* Fetch the two Univers cuts every page shows at once (body text and
+         headings) ahead of the stylesheet that asks for them. */}
+    <link rel="preload" as="font" type="font/woff2" href={universRoman} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={universBold} crossorigin />
 
     <!-- Theme resolver: runs before paint. Reads localStorage, falls back to
          the user's system preference, and sets [data-theme] on <html> so the

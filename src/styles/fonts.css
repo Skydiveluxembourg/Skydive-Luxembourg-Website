@@ -1,0 +1,73 @@
+/* =========================================================================
+   Skydive Luxembourg - Web fonts
+   Univers LT Std, the typeface of the club logo, self-hosted as WOFF2.
+   The files in ../assets/fonts/ are built by scripts/build-fonts.py.
+
+   Cuts: 55 Roman and 65 Bold, each with its oblique. Univers has no medium
+   weight, so --fw-medium (500) text is set in 55 Roman, the nearest cut.
+   Layout.astro preloads Roman and Bold; the obliques are downloaded only by
+   pages that use italics.
+   ========================================================================= */
+
+@font-face {
+  font-family: "Univers LT Std";
+  src: url("../assets/fonts/univers-lt-std-roman.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Univers LT Std";
+  src: url("../assets/fonts/univers-lt-std-oblique.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Univers LT Std";
+  src: url("../assets/fonts/univers-lt-std-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Univers LT Std";
+  src: url("../assets/fonts/univers-lt-std-bold-oblique.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+
+/* ---------- LOADING FALLBACK ---------------------------------------------
+   Shown for the moment Univers is still downloading: Arial, resized to take
+   up the same room, so the text does not re-wrap when Univers arrives.
+
+   size-adjust is Univers' average letter width divided by Arial's. The
+   overrides give Arial the ascent and descent of the Univers files (95% and
+   25% of the font size), divided by size-adjust because browsers scale them
+   along with it.
+   ------------------------------------------------------------------------ */
+
+@font-face {
+  font-family: "Univers Fallback";
+  src: local("Arial"), local("ArialMT");
+  font-weight: 400;
+  size-adjust: 107.6%;
+  ascent-override: 88.3%;
+  descent-override: 23.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Univers Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 700;
+  size-adjust: 100.6%;
+  ascent-override: 94.4%;
+  descent-override: 24.9%;
+  line-gap-override: 0%;
+}

@@ -48,8 +48,10 @@ const labels = {
     affFormula: 'AFF-Kurs',
     tandemVideo: 'Tandem & Video',
     tshirt: 'T-Shirt',
-    withInsurance: 'Jahresmitgliedschaft - Haftpflichtversicherung und FAI-Lizenz inklusive',
-    withoutInsurance: 'Jahresmitgliedschaft - ohne Versicherung und FAI-Lizenz',
+    // \u00AD is a soft hyphen: in the narrow three-column cards the long compounds
+    // break there ("Jahres-mitgliedschaft") instead of running into the price.
+    withInsurance: 'Jahres\u00ADmitgliedschaft - Haftpflicht\u00ADversicherung und FAI-Lizenz inklusive',
+    withoutInsurance: 'Jahres\u00ADmitgliedschaft - ohne Versicherung und FAI-Lizenz',
     member4000: 'Mitgliedersprung - 4 000 m',
     member2000: 'Mitgliedersprung - 2 000 m',
     coached: 'Coach-Sprung - 1 zu 1',
@@ -65,8 +67,8 @@ const labels = {
     affFormula: 'AFF-Kurs',
     tandemVideo: 'Tandem & Video',
     tshirt: 'T-Shirt',
-    withInsurance: 'Joersmitgliedschaft - Haftpflichtversicherung an FAI-Lizenz inklusive',
-    withoutInsurance: 'Joersmitgliedschaft - ohne Versicherung an FAI-Lizenz',
+    withInsurance: 'Joers\u00ADmitgliedschaft - Haftpflicht\u00ADversicherung an FAI-Lizenz inklusive',
+    withoutInsurance: 'Joers\u00ADmitgliedschaft - ohne Versicherung an FAI-Lizenz',
     member4000: 'Mitgliedersprung - 4 000 m',
     member2000: 'Mitgliedersprung - 2 000 m',
     coached: 'Coach-Sprong - 1 zu 1',
@@ -415,7 +417,8 @@ const detailCards = [
     font-size: clamp(3.75rem, 9vw, 6.5rem);
     font-weight: var(--fw-bold);
     line-height: 0.88;
-    letter-spacing: -0.07em;
+    /* Univers Bold figures sit close together already; any tighter and they touch. */
+    letter-spacing: -0.04em;
     font-variant-numeric: tabular-nums;
   }
 
