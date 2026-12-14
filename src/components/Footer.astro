@@ -3,6 +3,8 @@ import { pageHref } from '../utils/urls.js';
 /**
  * Footer.astro - site footer.
  * Three columns on desktop: brand, legal links, social.
+ * Bottom bar: copyright, then the site version and the date of the last
+ * update, both worked out at build time (data/siteVersion.js).
  * Self-contained translations and styles.
  */
 
@@ -10,6 +12,8 @@ import { Image } from 'astro:assets';
 
 import ChristmasTrees from './christmas/ChristmasTrees.astro';
 import { CHRISTMAS } from '../data/christmas.js';
+import { SITE_VERSION } from '../data/siteVersion.js';
+import { formatNewsDate } from '../utils/news.js';
 import logoWhite from '../assets/logo/skydive-logo-white.png';
 
 const lang = Astro.currentLocale ?? 'en';
@@ -25,6 +29,8 @@ const labels = {
     cookies: 'Cookies',
     rights: 'All rights reserved.',
     asbl: 'Skydive Luxembourg a.s.b.l.',
+    version: 'Version',
+    updated: 'Last updated',
   },
   fr: {
     tagline: 'Be Part Of The Family',
@@ -35,6 +41,8 @@ const labels = {
     cookies: 'Cookies',
     rights: 'Tous droits réservés.',
     asbl: 'Skydive Luxembourg a.s.b.l.',
+    version: 'Version',
+    updated: 'Dernière mise à jour le',
   },
   de: {
     tagline: 'Be Part Of The Family',
@@ -45,6 +53,8 @@ const labels = {
     cookies: 'Cookies',
     rights: 'Alle Rechte vorbehalten.',
     asbl: 'Skydive Luxembourg a.s.b.l.',
+    version: 'Version',
+    updated: 'Zuletzt aktualisiert am',
   },
 
   lu: {
@@ -56,6 +66,8 @@ const labels = {
     cookies: 'Cookies',
     rights: 'All Rechter virbehalen.',
     asbl: 'Skydive Luxembourg a.s.b.l.',
+    version: 'Versioun',
+    updated: 'Lescht Aktualiséierung:',
   },
 };
 
@@ -121,6 +133,11 @@ const t = labels[lang] ?? labels.en;
 
   <div class="site-footer__bottom">
     <p>© {year} {t.asbl}. {t.rights}</p>
+    {SITE_VERSION && (
+      <p class="site-footer__version">
+        {SITE_VERSION.number && `${t.version} ${SITE_VERSION.number} · `}{t.updated} <time datetime={SITE_VERSION.date}>{formatNewsDate(SITE_VERSION.date, lang)}</time>
+      </p>
+    )}
   </div>
 </footer>
 
@@ -216,6 +233,16 @@ const t = labels[lang] ?? labels.en;
     font-size: var(--fs-sm);
     color: var(--color-on-inverse-muted);
   }
+
+  /* One size smaller than the copyright. Where it does not fit on one line
+     (French and German on the narrowest phones) it wraps into two even
+     lines, never inside the date. */
+  .site-footer__version {
+    margin-top: var(--space-1);
+    font-size: var(--fs-xs);
+    text-wrap: balance;
+  }
+  .site-footer__version time { white-space: nowrap; }
 
   @media (max-width: 700px) {
     .site-footer__inner {
