@@ -51,9 +51,12 @@
 
   /* ---------- TYPOGRAPHY ------------------------------------------------ */
 
-  /* System font stack - no external font load, instant render, looks good */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-               "Helvetica Neue", Arial, sans-serif;
+  /* Univers LT Std, the logo typeface, self-hosted (see fonts.css). While it
+     downloads the text shows in "Univers Fallback"; the system fonts after it
+     supply the few symbols Univers lacks (arrows, check marks). */
+  --font-sans: "Univers LT Std", "Univers Fallback", -apple-system,
+               BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+               sans-serif;
   --font-display: var(--font-sans);
 
   /* Type scale */

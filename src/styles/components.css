@@ -209,6 +209,8 @@
 .section__title {
   font-size: var(--fs-2xl);
   margin-bottom: var(--space-3);
+  /* A title that needs two lines splits evenly instead of leaving one word behind. */
+  text-wrap: balance;
 }
 
 .section__lead {
