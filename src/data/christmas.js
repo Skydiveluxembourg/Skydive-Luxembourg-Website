@@ -27,7 +27,7 @@
  */
 export const CHRISTMAS = {
   decorations: true,
-  voucherPopup: true,
+  voucherPopup: false,
   voucherPrice: '329 €',
   logo: true,
 };
